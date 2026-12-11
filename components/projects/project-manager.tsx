@@ -3,7 +3,7 @@
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ProjectSummary } from "@/types/project";
 import { LayoutGrid, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ProjectCard } from "./project-card";
 import { ProjectDialog } from "./project-dialog";
 
@@ -19,6 +19,10 @@ export function ProjectManager({
 }: ProjectManagerProps) {
   const [projects, setProjects] =
     useState<ProjectSummary[]>(initialProjects);
+
+  useEffect(() => {
+    setProjects(initialProjects);
+  }, [initialProjects]);
 
   const [isDialogOpen, setIsDialogOpen] =
     useState(false);
