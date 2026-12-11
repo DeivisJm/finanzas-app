@@ -1,3 +1,4 @@
+import { sumExpenseAmounts } from "@/lib/expense-amount";
 import { FolderManager } from "@/components/folders/folder-manager";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { prisma } from "@/lib/prisma";
@@ -16,6 +17,9 @@ interface ProjectPageProps {
   }>;
 }
 
+/**
+ * Loads the project and calculates pending totals for its folders.
+ */
 async function getProject(projectSlug: string) {
   const project = await prisma.project.findUnique({
     where: {
@@ -56,10 +60,7 @@ async function getProject(projectSlug: string) {
       icon: folder.icon,
       projectId: folder.projectId,
       expenseCount: folder.expenses.length,
-      totalAmount: folder.expenses.reduce(
-        (total, expense) => total + expense.amount,
-        0,
-      ),
+      totalAmount: sumExpenseAmounts(folder.expenses),
       createdAt: folder.createdAt.toISOString(),
     }));
 
@@ -77,11 +78,9 @@ export default async function ProjectPage({
 
   if (!data) {
     const alternate = alternateProjectSlug(projectSlug);
-
     if (alternate && await getProject(alternate)) {
       redirect(`/projects/${alternate}`);
     }
-
     notFound();
   }
 
@@ -121,6 +120,7 @@ export default async function ProjectPage({
               size={27}
               strokeWidth={1.8}
             />
+            
           </div>
 
           <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">

@@ -1,4 +1,4 @@
-
+import { sumExpenseAmounts } from "@/lib/expense-amount";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { createSlug } from "@/lib/slug";
@@ -6,7 +6,7 @@ import { createProjectSchema } from "@/validators/project-validator";
 import { NextResponse } from "next/server";
 
 /**
- * Returns projects with their standard and travel financial summaries.
+ * Returns every project with its pending and historical summaries.
  */
 export async function GET() {
   try {
@@ -14,12 +14,10 @@ export async function GET() {
       orderBy: {
         sortOrder: "asc",
       },
+
       include: {
         folders: {
-          orderBy: [
-            { createdAt: "asc" },
-            { id: "asc" },
-          ],
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           select: {
             id: true,
             name: true,
@@ -30,20 +28,14 @@ export async function GET() {
               where: {
                 isPaid: false,
               },
+
               select: {
                 amount: true,
               },
             },
-            tripSettings: {
-              select: {
-                baseCurrencyCode: true,
-                expenses: {
-                  select: {
-                    equivalentBaseAmount: true,
-                  },
-                },
-              },
-            },
+
+            tripSettings: { select: { baseCurrencyCode: true, expenses: { select: { equivalentBaseAmount: true } } } },
+
             _count: {
               select: {
                 expenses: true,
@@ -66,10 +58,7 @@ export async function GET() {
           0,
         );
 
-      const totalAmount = pendingExpenses.reduce(
-        (total, expense) => total + expense.amount,
-        0,
-      );
+      const totalAmount = sumExpenseAmounts(pendingExpenses);
 
       return {
         id: project.id,
@@ -80,33 +69,17 @@ export async function GET() {
         icon: project.icon,
         type: project.type,
         sortOrder: project.sortOrder,
-
         folders: project.folders.map((folder) => ({
           id: folder.id,
           name: folder.name,
           slug: folder.slug,
           color: folder.color,
           icon: folder.icon,
-
-          totalAmount: folder.expenses.reduce(
-            (sum, expense) => sum + expense.amount,
-            0,
-          ),
-
-          tripExpenseCount:
-            folder.tripSettings?.expenses.length ?? 0,
-
-          tripTotalAmount:
-            folder.tripSettings?.expenses.reduce(
-              (sum, expense) =>
-                sum + Number(expense.equivalentBaseAmount),
-              0,
-            ) ?? 0,
-
-          tripCurrencyCode:
-            folder.tripSettings?.baseCurrencyCode ?? null,
+          totalAmount: sumExpenseAmounts(folder.expenses),
+          tripExpenseCount: folder.tripSettings?.expenses.length ?? 0,
+          tripTotalAmount: folder.tripSettings?.expenses.reduce((sum, expense) => sum + Number(expense.equivalentBaseAmount), 0) ?? 0,
+          tripCurrencyCode: folder.tripSettings?.baseCurrencyCode ?? null,
         })),
-
         folderCount: project.folders.length,
         expenseCount: historicalExpenseCount,
         totalAmount,
@@ -182,6 +155,7 @@ export async function POST(request: Request) {
         where: {
           slug,
         },
+
         select: {
           id: true,
         },
@@ -204,6 +178,7 @@ export async function POST(request: Request) {
         orderBy: {
           sortOrder: "desc",
         },
+
         select: {
           sortOrder: true,
         },

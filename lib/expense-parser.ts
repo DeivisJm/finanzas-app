@@ -23,17 +23,22 @@ export function parseExpense(text: string): ParsedExpense {
   }
 
   const amountMatch = normalizedText.match(
-    /(?:₡\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)/
+    /(?:₡\s*)?(\d+(?:[.,]\d+)*)/
   );
 
   if (!amountMatch) {
     throw new Error("No se encontró un monto válido.");
   }
 
-  const normalizedAmount = amountMatch[1].replace(/[.,]/g, "");
-  const amount = Number.parseInt(normalizedAmount, 10);
+  const raw = amountMatch[1];
+  let normalizedAmount: string;
+  if (/^\d+(?:[.,]\d{1,2})?$/.test(raw)) normalizedAmount = raw.replace(",", ".");
+  else if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(raw)) normalizedAmount = raw.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(raw)) normalizedAmount = raw.replace(/,/g, "");
+  else throw new Error("El monto no tiene un formato válido.");
+  const amount = Number(normalizedAmount);
 
-  if (!Number.isFinite(amount) || amount <= 0) {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99) {
     throw new Error("El monto debe ser mayor que cero.");
   }
 

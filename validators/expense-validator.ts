@@ -19,7 +19,8 @@ export const updateExpenseSchema = z
 
     amount: z
       .number()
-      .int("El monto debe ser un número entero.")
+      .max(999999999999.99)
+      .refine((amount) => /^\d+(\.\d{1,2})?$/.test(String(amount)), "El monto debe tener como máximo dos decimales.")
       .positive("El monto debe ser mayor que cero.")
       .optional(),
   })

@@ -10,7 +10,8 @@ import {
   Compass,
 } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { alternateProjectSlug } from "@/lib/project-slug";
+import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -70,6 +71,14 @@ export default async function FolderPage({
   );
 
   if (!folder) {
+    const existingProject = await prisma.project.findUnique({
+      where: { slug: projectSlug },
+      select: { id: true },
+    });
+    const alternate = alternateProjectSlug(projectSlug);
+    if (!existingProject && alternate && await getFolder(alternate, folderSlug)) {
+      redirect(`/projects/${alternate}/${folderSlug}`);
+    }
     notFound();
   }
 
@@ -83,7 +92,7 @@ export default async function FolderPage({
     : folder.expenses.map((expense) => ({
       id: expense.id,
       description: expense.description,
-      amount: expense.amount,
+      amount: Number(expense.amount),
       expenseDate:
         expense.expenseDate.toISOString(),
       isPaid: expense.isPaid,

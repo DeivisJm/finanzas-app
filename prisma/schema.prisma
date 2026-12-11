@@ -53,7 +53,7 @@ model Folder {
 model Expense {
   id          Int       @id @default(autoincrement())
   description String
-  amount      Int
+  amount      Decimal @db.Decimal(14, 2)
   folderId    Int
   createdAt   DateTime  @default(now())
   expenseDate DateTime  @default(now())

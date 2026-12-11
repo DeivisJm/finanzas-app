@@ -1,3 +1,5 @@
+import { sumExpenseAmounts } from "@/lib/expense-amount";
+import { revalidatePath } from "next/cache";
 import { createSlug } from "@/lib/slug";
 import { prisma } from "@/lib/prisma";
 import { createFolderSchema } from "@/validators/folder-validator";
@@ -57,10 +59,7 @@ export async function GET(request: Request) {
       icon: folder.icon,
       projectId: folder.projectId,
       expenseCount: folder.expenses.length,
-      totalAmount: folder.expenses.reduce(
-        (total, expense) => total + expense.amount,
-        0,
-      ),
+      totalAmount: sumExpenseAmounts(folder.expenses),
       createdAt: folder.createdAt,
     }));
 
@@ -174,6 +173,8 @@ export async function POST(request: Request) {
         projectId,
       },
     });
+
+    revalidatePath("/", "layout");
 
     return NextResponse.json(
       {

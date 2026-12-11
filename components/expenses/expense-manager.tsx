@@ -21,7 +21,8 @@ interface ExpenseManagerProps {
 }
 
 interface ExpenseFormState {
-  text: string;
+  amount: string;
+  description: string;
 }
 
 interface EditFormState {
@@ -106,7 +107,8 @@ export function ExpenseManager({
     useState<Expense[]>(initialExpenses);
 
   const [form, setForm] = useState<ExpenseFormState>({
-    text: "",
+    amount: "",
+      description: "",
   });
 
   const [editingExpense, setEditingExpense] =
@@ -136,9 +138,9 @@ export function ExpenseManager({
 
   const pendingAmount = useMemo(() => {
     return expenses.reduce(
-      (total, expense) => total + expense.amount,
+      (total, expense) => total + Math.round(expense.amount * 100),
       0,
-    );
+    ) / 100;
   }, [expenses]);
 
   function clearMessages(): void {
@@ -151,6 +153,21 @@ export function ExpenseManager({
   ): Promise<void> {
     event.preventDefault();
     clearMessages();
+    const amount = Number(form.amount.replace(",", "."));
+    const description = form.description.trim();
+    if (!/^\d+([.,]\d{1,2})?$/.test(form.amount) || !Number.isFinite(amount) || amount > 999999999999.99 || amount <= 0) {
+      setError("Ingresá un monto válido mayor a cero.");
+      return;
+    }
+    if (!description) {
+      setError("Ingresá el lugar donde realizaste el gasto.");
+      return;
+    }
+    const expenseText = `${amount} ${description}`;
+    if (expenseText.length > 150) {
+      setError("La información del gasto supera los 150 caracteres.");
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -162,7 +179,7 @@ export function ExpenseManager({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            text: form.text,
+            text: expenseText,
           }),
         },
       );
@@ -182,7 +199,8 @@ export function ExpenseManager({
       ]);
 
       setForm({
-        text: "",
+        amount: "",
+      description: "",
       });
 
       setSuccessMessage(
@@ -219,6 +237,10 @@ export function ExpenseManager({
     }
 
     clearMessages();
+    if (!/^\d+([.,]\d{1,2})?$/.test(editForm.amount) || !Number.isFinite(Number(editForm.amount.replace(",", "."))) || Number(editForm.amount.replace(",", ".")) > 999999999999.99 || Number(editForm.amount.replace(",", ".")) <= 0) {
+      setError("Ingresá un monto válido mayor a cero.");
+      return;
+    }
     setProcessingId(editingExpense.id);
 
     try {
@@ -231,7 +253,7 @@ export function ExpenseManager({
           },
           body: JSON.stringify({
             description: editForm.description,
-            amount: Number(editForm.amount),
+            amount: Number(editForm.amount.replace(",", ".")),
           }),
         },
       );
@@ -449,33 +471,25 @@ export function ExpenseManager({
               onSubmit={createExpense}
               className="mt-6"
             >
-              <label
-                htmlFor="expense-text"
-                className="mb-2 block text-sm font-medium"
-              >
-                Monto y lugar del gasto
-              </label>
-
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <input
-                  id="expense-text"
-                  type="text"
-                  value={form.text}
-                  onChange={(event) =>
-                    setForm({
-                      text: event.target.value,
-                    })
-                  }
-                  placeholder="Escribí aquí el gasto generado"
-                  required
-                  maxLength={150}
-                  className="h-12 min-w-0 flex-1 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 text-sm outline-none transition placeholder:text-zinc-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-indigo-400 dark:focus:bg-zinc-950"
-                />
-
+              <div className="grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)] xl:grid-cols-[150px_minmax(0,1fr)_auto] xl:items-end">
+                <div>
+                  <label htmlFor="expense-amount" className="mb-2 block text-sm font-medium">Monto del gasto</label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-500">₡</span>
+                    <input id="expense-amount" type="text" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" enterKeyHint="next" autoComplete="off" value={form.amount}
+                      onChange={(event) => { const value = event.target.value; if (/^\d*([.,]\d{0,2})?$/.test(value)) setForm((current) => ({ ...current, amount: value })); }}
+                      onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); document.getElementById("expense-description")?.focus(); } }}
+                      placeholder="0,00" required disabled={isSubmitting} className="h-12 w-full rounded-2xl border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-base outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950" />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="expense-description" className="mb-2 block text-sm font-medium">Lugar del gasto</label>
+                  <input id="expense-description" type="text" inputMode="text" enterKeyHint="done" value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder="Ej. Walmart" required maxLength={150} disabled={isSubmitting} className="h-12 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 text-base outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950" />
+                </div>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-6 text-sm font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+                  className="sm:col-span-2 xl:col-span-1 inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-6 text-sm font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400"
                 >
                   <Plus size={18} />
                   {isSubmitting
@@ -710,14 +724,14 @@ export function ExpenseManager({
 
                 <input
                   id="edit-amount"
-                  type="number"
-                  min="1"
-                  step="1"
+                  type="text"
+                  inputMode="decimal"
+                  pattern="[0-9]+([.,][0-9]{1,2})?"
                   value={editForm.amount}
                   onChange={(event) =>
                     setEditForm((currentForm) => ({
                       ...currentForm,
-                      amount: event.target.value,
+                      amount: /^\d*([.,]\d{0,2})?$/.test(event.target.value) ? event.target.value : currentForm.amount,
                     }))
                   }
                   required

@@ -1,3 +1,5 @@
+import { sumExpenseAmounts } from "@/lib/expense-amount";
+import { revalidatePath } from "next/cache";
 import { createSlug } from "@/lib/slug";
 import { prisma } from "@/lib/prisma";
 import { updateFolderSchema } from "@/validators/folder-validator";
@@ -83,10 +85,7 @@ export async function GET(
       projectId: folder.projectId,
       project: folder.project,
       expenseCount: folder.expenses.length,
-      totalAmount: folder.expenses.reduce(
-        (total, expense) => total + expense.amount,
-        0,
-      ),
+      totalAmount: sumExpenseAmounts(folder.expenses),
       createdAt: folder.createdAt,
     });
   } catch (error: unknown) {
@@ -213,6 +212,8 @@ export async function PATCH(
       },
     });
 
+    revalidatePath("/", "layout");
+
     return NextResponse.json({
       ...folder,
       expenseCount: 0,
@@ -282,6 +283,8 @@ export async function DELETE(
         id: parsedFolderId,
       },
     });
+
+    revalidatePath("/", "layout");
 
     return NextResponse.json({
       message: "Carpeta eliminada correctamente.",
