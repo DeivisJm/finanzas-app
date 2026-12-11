@@ -1,6 +1,7 @@
 import { formatCurrency } from "@/lib/formatters";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { sumExpenseAmounts } from "@/lib/expense-amount";
 
 interface ExportExpensesRouteContext {
   params: Promise<{
@@ -159,31 +160,28 @@ export async function GET(
       );
     }
 
-    const totalPaid = paidExpenses.reduce(
-      (total, expense) => total + expense.amount,
-      0,
-    );
+    const totalPaid = sumExpenseAmounts(paidExpenses);
 
     const rows = paidExpenses.map((expense, index) => {
       return [
         String(index + 1).padStart(2, "0"),
         formatDate(expense.expenseDate),
-        formatCurrency(expense.amount),
+        formatCurrency(Number(expense.amount)),
         expense.description,
       ].join("\t");
     });
 
     const content = [
       "REPORTE DE GASTOS PAGADOS",
-      "==============================================",
+      "=========================================",
       `Carpeta: ${folder.name}`,
       `Fecha de pago: ${formatDate(startOfDay)}`,
       `Generado: ${formatGeneratedAt(new Date())}`,
       "",
       "N.º\tFECHA\tMONTO\tDESCRIPCIÓN",
-      "----------------------------------------------",
+      "------------------------------------------",
       ...rows,
-      "----------------------------------------------",
+      "------------------------------------------",
       `Cantidad de pagos:\t${paidExpenses.length}`,
       `TOTAL PAGADO:\t${formatCurrency(totalPaid)}`,
       "",

@@ -1,6 +1,7 @@
 
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ProjectManager } from "@/components/projects/project-manager";
+import { sumExpenseAmounts } from "@/lib/expense-amount";
 import { prisma } from "@/lib/prisma";
 import type { ProjectSummary } from "@/types/project";
 import { Sparkles } from "lucide-react";
@@ -9,36 +10,45 @@ import Image from "next/image";
 export const dynamic = "force-dynamic";
 
 /**
- * Loads projects and calculates standard and travel summaries.
+ * Loads projects and calculates pending expenses,
+ * historical expense counts and travel summaries.
  */
-async function getDashboardProjects(): Promise<ProjectSummary[]> {
+async function getDashboardProjects(): Promise<
+  ProjectSummary[]
+> {
   const projects = await prisma.project.findMany({
     orderBy: {
       sortOrder: "asc",
     },
+
     include: {
       folders: {
         orderBy: [
           { createdAt: "asc" },
           { id: "asc" },
         ],
+
         select: {
           id: true,
           name: true,
           slug: true,
           color: true,
           icon: true,
+
           expenses: {
             where: {
               isPaid: false,
             },
+
             select: {
               amount: true,
             },
           },
+
           tripSettings: {
             select: {
               baseCurrencyCode: true,
+
               expenses: {
                 select: {
                   equivalentBaseAmount: true,
@@ -46,6 +56,7 @@ async function getDashboardProjects(): Promise<ProjectSummary[]> {
               },
             },
           },
+
           _count: {
             select: {
               expenses: true,
@@ -61,10 +72,12 @@ async function getDashboardProjects(): Promise<ProjectSummary[]> {
       (folder) => folder.expenses,
     );
 
-    const historicalExpenseCount = project.folders.reduce(
-      (total, folder) => total + folder._count.expenses,
-      0,
-    );
+    const historicalExpenseCount =
+      project.folders.reduce(
+        (total, folder) =>
+          total + folder._count.expenses,
+        0,
+      );
 
     return {
       id: project.id,
@@ -83,31 +96,36 @@ async function getDashboardProjects(): Promise<ProjectSummary[]> {
         color: folder.color,
         icon: folder.icon,
 
-        totalAmount: folder.expenses.reduce(
-          (sum, expense) => sum + expense.amount,
-          0,
+        // Pending credit card expenses.
+        totalAmount: sumExpenseAmounts(
+          folder.expenses,
         ),
 
+        // Travel expense count.
         tripExpenseCount:
           folder.tripSettings?.expenses.length ?? 0,
 
-        tripTotalAmount:
-          folder.tripSettings?.expenses.reduce(
-            (sum, expense) =>
-              sum + Number(expense.equivalentBaseAmount),
-            0,
-          ) ?? 0,
+        // Total travel expenses in the base currency.
+        tripTotalAmount: sumExpenseAmounts(
+          (folder.tripSettings?.expenses ?? []).map(
+            (expense) => ({
+              amount: expense.equivalentBaseAmount,
+            }),
+          ),
+        ),
 
+        // Travel base currency.
         tripCurrencyCode:
-          folder.tripSettings?.baseCurrencyCode ?? null,
+          folder.tripSettings?.baseCurrencyCode ??
+          null,
       })),
 
       folderCount: project.folders.length,
+
       expenseCount: historicalExpenseCount,
 
-      totalAmount: pendingExpenses.reduce(
-        (total, expense) => total + expense.amount,
-        0,
+      totalAmount: sumExpenseAmounts(
+        pendingExpenses,
       ),
     };
   });
