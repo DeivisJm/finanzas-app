@@ -1,3 +1,5 @@
+
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { createSlug } from "@/lib/slug";
 import { createProjectSchema } from "@/validators/project-validator";
@@ -15,7 +17,13 @@ export async function GET() {
 
       include: {
         folders: {
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           select: {
+            id: true,
+            name: true,
+            slug: true,
+            color: true,
+            icon: true,
             expenses: {
               where: {
                 isPaid: false,
@@ -62,6 +70,17 @@ export async function GET() {
         icon: project.icon,
         type: project.type,
         sortOrder: project.sortOrder,
+        folders: project.folders.map((folder) => ({
+          id: folder.id,
+          name: folder.name,
+          slug: folder.slug,
+          color: folder.color,
+          icon: folder.icon,
+          totalAmount: folder.expenses.reduce(
+            (sum, expense) => sum + expense.amount,
+            0,
+          ),
+        })),
         folderCount: project.folders.length,
         expenseCount: historicalExpenseCount,
         totalAmount,
@@ -179,9 +198,12 @@ export async function POST(request: Request) {
       },
     });
 
+    revalidatePath("/", "layout");
+
     return NextResponse.json(
       {
         ...project,
+        folders: [],
         folderCount: 0,
         expenseCount: 0,
         totalAmount: 0,

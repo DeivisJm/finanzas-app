@@ -1,9 +1,12 @@
+
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ProjectManager } from "@/components/projects/project-manager";
 import { prisma } from "@/lib/prisma";
 import type { ProjectSummary } from "@/types/project";
 import { Sparkles } from "lucide-react";
 import Image from "next/image";
+
+export const dynamic = "force-dynamic";
 
 /**
  * Loads projects and calculates pending and historical summaries.
@@ -18,7 +21,13 @@ async function getDashboardProjects(): Promise<
 
     include: {
       folders: {
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: {
+          id: true,
+          name: true,
+          slug: true,
+          color: true,
+          icon: true,
           expenses: {
             where: {
               isPaid: false,
@@ -60,6 +69,17 @@ async function getDashboardProjects(): Promise<
       icon: project.icon,
       type: project.type,
       sortOrder: project.sortOrder,
+      folders: project.folders.map((folder) => ({
+        id: folder.id,
+        name: folder.name,
+        slug: folder.slug,
+        color: folder.color,
+        icon: folder.icon,
+        totalAmount: folder.expenses.reduce(
+          (sum, expense) => sum + expense.amount,
+          0,
+        ),
+      })),
       folderCount: project.folders.length,
       expenseCount: historicalExpenseCount,
       totalAmount: pendingExpenses.reduce(

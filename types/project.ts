@@ -1,3 +1,4 @@
+
 /**
  * Defines the functional behavior available to a project.
  */
@@ -9,6 +10,15 @@ export const PROJECT_TYPES = {
 export type ProjectType =
   (typeof PROJECT_TYPES)[keyof typeof PROJECT_TYPES];
 
+export interface ProjectFolderPreview {
+  id: number;
+  name: string;
+  slug: string;
+  color: string;
+  icon: string;
+  totalAmount: number;
+}
+
 export interface ProjectSummary {
   id: number;
   name: string;
@@ -18,6 +28,7 @@ export interface ProjectSummary {
   icon: string;
   type: ProjectType;
   sortOrder: number;
+  folders: ProjectFolderPreview[];
   folderCount: number;
   expenseCount: number;
   totalAmount: number;

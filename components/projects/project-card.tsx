@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -11,7 +12,6 @@ import {
   Ellipsis,
   FolderOpen,
   Pencil,
-  ReceiptText,
   Trash2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -43,9 +43,6 @@ export function ProjectCard({
 
   const projectHref = `/projects/${project.slug}`;
 
-  /**
-   * Closes the actions menu when the user clicks outside of it.
-   */
   useEffect(() => {
     function handleOutsideClick(
       event: MouseEvent,
@@ -73,19 +70,15 @@ export function ProjectCard({
     };
   }, []);
 
-  /**
-   * Opens the selected project.
-   */
   function openProject(): void {
     router.push(projectHref);
   }
 
-  /**
-   * Supports keyboard navigation for the project card.
-   */
   function handleCardKeyDown(
     event: React.KeyboardEvent<HTMLElement>,
   ): void {
+    if (event.target !== event.currentTarget) return;
+
     if (
       event.key === "Enter" ||
       event.key === " "
@@ -95,9 +88,6 @@ export function ProjectCard({
     }
   }
 
-  /**
-   * Toggles the project actions menu without opening the project.
-   */
   function handleMenuToggle(
     event: React.MouseEvent<HTMLButtonElement>,
   ): void {
@@ -106,9 +96,6 @@ export function ProjectCard({
     setIsMenuOpen((currentState) => !currentState);
   }
 
-  /**
-   * Opens the project edit flow without triggering card navigation.
-   */
   function handleEdit(
     event: React.MouseEvent<HTMLButtonElement>,
   ): void {
@@ -118,9 +105,6 @@ export function ProjectCard({
     onEdit(project);
   }
 
-  /**
-   * Opens the project deletion flow without triggering card navigation.
-   */
   function handleDelete(
     event: React.MouseEvent<HTMLButtonElement>,
   ): void {
@@ -134,11 +118,6 @@ export function ProjectCard({
     project.folderCount === 1
       ? "carpeta"
       : "carpetas";
-
-  const expenseLabel =
-    project.expenseCount === 1
-      ? "gasto histórico"
-      : "gastos históricos";
 
   return (
     <article
@@ -423,81 +402,130 @@ export function ProjectCard({
               "Administrá las carpetas y movimientos de este proyecto."}
           </p>
 
-          <div
-            className="
-              mt-7
-              rounded-2xl
-              border
-              border-zinc-200/70
-              bg-zinc-50/80
-              p-4
-              transition-colors
-              group-hover:border-zinc-300
-              dark:border-zinc-800
-              dark:bg-zinc-950/70
-              dark:group-hover:border-zinc-700
-            "
-          >
-            <p
-              className="
-                text-xs
-                font-medium
-                uppercase
-                tracking-[0.16em]
-                text-zinc-400
-              "
-            >
-              Total pendiente
-            </p>
+          <div className="mt-7 rounded-2xl border border-zinc-200/70 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-950/70">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                {project.type === "TRIP"
+                  ? "Tus viajes"
+                  : "Estado de tus carpetas"}
+              </p>
 
-            <p
-              className="
-                mt-2
-                text-2xl
-                font-semibold
-                tracking-tight
-                text-zinc-950
-                dark:text-white
-              "
-            >
-              {formatCurrency(project.totalAmount)}
-            </p>
-          </div>
-
-          <div
-            className="
-              mt-5
-              flex
-              flex-wrap
-              items-center
-              justify-between
-              gap-4
-            "
-          >
-            <div
-              className="
-                flex
-                flex-wrap
-                gap-4
-                text-sm
-                text-zinc-500
-                dark:text-zinc-400
-              "
-            >
-              <span className="inline-flex items-center gap-2">
-                <FolderOpen size={16} />
-
-                {formatNumber(project.folderCount)}{" "}
-                {folderLabel}
-              </span>
-
-              <span className="inline-flex items-center gap-2">
-                <ReceiptText size={16} />
-
-                {formatNumber(project.expenseCount)}{" "}
-                {expenseLabel}
+              <span className="text-xs text-zinc-500">
+                {formatNumber(project.folderCount)}
               </span>
             </div>
+
+            {project.folders.length > 0 ? (
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Carpetas del proyecto"
+                onClick={(event) =>
+                  event.stopPropagation()
+                }
+                onKeyDown={(event) =>
+                  event.stopPropagation()
+                }
+                className="
+                  max-h-[204px]
+                  overflow-y-auto
+                  overscroll-contain
+                  pr-2
+                  [scrollbar-width:thin]
+                  [scrollbar-color:#a1a1aa_transparent]
+                  dark:[scrollbar-color:#52525b_transparent]
+                "
+              >
+                {project.folders.map((folder) => (
+                  <button
+                    key={folder.id}
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      router.push(
+                        `${projectHref}/${folder.slug}`,
+                      );
+                    }}
+                    className="
+                      flex
+                      h-[68px]
+                      w-full
+                      items-center
+                      gap-3
+                      rounded-xl
+                      px-2
+                      text-left
+                      transition-colors
+                      hover:bg-zinc-200/60
+                      dark:hover:bg-zinc-800/70
+                    "
+                  >
+                    <div
+                      className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                      style={{
+                        backgroundColor: `${folder.color}20`,
+                        color: folder.color,
+                      }}
+                    >
+                      <AppIcon
+                        name={folder.icon}
+                        size={20}
+                        strokeWidth={1.8}
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">
+                        {folder.name}
+                      </p>
+
+                      {project.type !== "TRIP" && (
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          {folder.totalAmount > 0
+                            ? "Pendiente de pago"
+                            : "Sin pagos pendientes"}
+                        </p>
+                      )}
+                    </div>
+
+                    {project.type !== "TRIP" && (
+                      <span
+                        className={`shrink-0 text-sm font-semibold tabular-nums ${
+                          folder.totalAmount > 0
+                            ? "text-zinc-950 dark:text-white"
+                            : "text-emerald-600 dark:text-emerald-400"
+                        }`}
+                      >
+                        {formatCurrency(
+                          folder.totalAmount,
+                        )}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                Todavía no hay carpetas
+              </p>
+            )}
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+            <span className="inline-flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+              <FolderOpen size={16} />
+
+              {formatNumber(project.folderCount)}{" "}
+              {folderLabel}
+
+              {project.type !== "TRIP" &&
+                ` · ${
+                  project.folders.filter(
+                    (folder) =>
+                      folder.totalAmount > 0,
+                  ).length
+                } con saldo pendiente`}
+            </span>
 
             <span
               aria-hidden="true"

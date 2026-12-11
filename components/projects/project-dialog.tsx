@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -190,6 +191,11 @@ function ProjectDialogContent({
           responseData.type ??
           project?.type ??
           type,
+
+        folders:
+          responseData.folders ??
+          project?.folders ??
+          [],
 
         folderCount:
           responseData.folderCount ??
@@ -436,9 +442,7 @@ function ProjectDialogContent({
                             <span className="absolute inset-0 flex items-center justify-center text-white">
                               <Check
                                 size={17}
-                                strokeWidth={
-                                  3
-                                }
+                                strokeWidth={3}
                               />
                             </span>
                           ) : null}

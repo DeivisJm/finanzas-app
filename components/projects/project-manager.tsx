@@ -1,8 +1,10 @@
+
 "use client";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ProjectSummary } from "@/types/project";
 import { LayoutGrid, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ProjectCard } from "./project-card";
 import { ProjectDialog } from "./project-dialog";
@@ -17,6 +19,8 @@ interface ProjectManagerProps {
 export function ProjectManager({
   initialProjects,
 }: ProjectManagerProps) {
+  const router = useRouter();
+
   const [projects, setProjects] =
     useState<ProjectSummary[]>(initialProjects);
 
@@ -74,6 +78,8 @@ export function ProjectManager({
           secondProject.sortOrder,
       );
     });
+
+    router.refresh();
   }
 
   async function confirmDelete(): Promise<void> {
@@ -109,6 +115,7 @@ export function ProjectManager({
       );
 
       setProjectToDelete(null);
+      router.refresh();
     } catch (caughtError: unknown) {
       setError(
         caughtError instanceof Error
@@ -204,7 +211,7 @@ export function ProjectManager({
             </button>
           </div>
         )}
-      </section >
+      </section>
 
       <ProjectDialog
         isOpen={isDialogOpen}
@@ -216,8 +223,7 @@ export function ProjectManager({
       <ConfirmDialog
         isOpen={Boolean(projectToDelete)}
         title="Eliminar proyecto"
-        description={`¿Seguro que querés eliminar “${projectToDelete?.name ?? ""
-          }”? También se eliminarán permanentemente todas sus carpetas y los gastos asociados. Esta acción no se puede deshacer.`}
+        description={`¿Seguro que querés eliminar “${projectToDelete?.name ?? ""}”? También se eliminarán permanentemente todas sus carpetas y los gastos asociados. Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar proyecto"
         variant="danger"
         isLoading={isDeleting}
