@@ -1,7 +1,4 @@
 
-/**
- * Defines the functional behavior available to a project.
- */
 export const PROJECT_TYPES = {
   STANDARD: "STANDARD",
   TRIP: "TRIP",
@@ -17,6 +14,9 @@ export interface ProjectFolderPreview {
   color: string;
   icon: string;
   totalAmount: number;
+  tripExpenseCount?: number;
+  tripTotalAmount?: number;
+  tripCurrencyCode?: string | null;
 }
 
 export interface ProjectSummary {

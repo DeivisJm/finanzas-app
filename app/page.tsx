@@ -9,19 +9,19 @@ import Image from "next/image";
 export const dynamic = "force-dynamic";
 
 /**
- * Loads projects and calculates pending and historical summaries.
+ * Loads projects and calculates standard and travel summaries.
  */
-async function getDashboardProjects(): Promise<
-  ProjectSummary[]
-> {
+async function getDashboardProjects(): Promise<ProjectSummary[]> {
   const projects = await prisma.project.findMany({
     orderBy: {
       sortOrder: "asc",
     },
-
     include: {
       folders: {
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        orderBy: [
+          { createdAt: "asc" },
+          { id: "asc" },
+        ],
         select: {
           id: true,
           name: true,
@@ -32,12 +32,20 @@ async function getDashboardProjects(): Promise<
             where: {
               isPaid: false,
             },
-
             select: {
               amount: true,
             },
           },
-
+          tripSettings: {
+            select: {
+              baseCurrencyCode: true,
+              expenses: {
+                select: {
+                  equivalentBaseAmount: true,
+                },
+              },
+            },
+          },
           _count: {
             select: {
               expenses: true,
@@ -53,12 +61,10 @@ async function getDashboardProjects(): Promise<
       (folder) => folder.expenses,
     );
 
-    const historicalExpenseCount =
-      project.folders.reduce(
-        (total, folder) =>
-          total + folder._count.expenses,
-        0,
-      );
+    const historicalExpenseCount = project.folders.reduce(
+      (total, folder) => total + folder._count.expenses,
+      0,
+    );
 
     return {
       id: project.id,
@@ -69,22 +75,38 @@ async function getDashboardProjects(): Promise<
       icon: project.icon,
       type: project.type,
       sortOrder: project.sortOrder,
+
       folders: project.folders.map((folder) => ({
         id: folder.id,
         name: folder.name,
         slug: folder.slug,
         color: folder.color,
         icon: folder.icon,
+
         totalAmount: folder.expenses.reduce(
           (sum, expense) => sum + expense.amount,
           0,
         ),
+
+        tripExpenseCount:
+          folder.tripSettings?.expenses.length ?? 0,
+
+        tripTotalAmount:
+          folder.tripSettings?.expenses.reduce(
+            (sum, expense) =>
+              sum + Number(expense.equivalentBaseAmount),
+            0,
+          ) ?? 0,
+
+        tripCurrencyCode:
+          folder.tripSettings?.baseCurrencyCode ?? null,
       })),
+
       folderCount: project.folders.length,
       expenseCount: historicalExpenseCount,
+
       totalAmount: pendingExpenses.reduce(
-        (total, expense) =>
-          total + expense.amount,
+        (total, expense) => total + expense.amount,
         0,
       ),
     };
